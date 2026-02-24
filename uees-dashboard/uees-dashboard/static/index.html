@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UEES · Dashboard Académico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c10;--surface:#0e1318;--surface2:#141c24;
+  --border:#1e2d3d;--accent:#f59e0b;--accent2:#10b981;
+  --accent3:#3b82f6;--danger:#ef4444;--text:#e2e8f0;--muted:#64748b;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;--display:'Syne',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:999;opacity:.4}
+
+/* ── Header ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);gap:1rem;flex-wrap:wrap}
+.logo{font-family:var(--display);font-weight:800;font-size:1.25rem;letter-spacing:-.03em}
+.logo span{color:var(--accent)}
+.header-right{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+
+/* Última actualización */
+.update-info{display:flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.68rem;color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2.5s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+#last-update-text{color:var(--text)}
+
+/* Botón refresh */
+#btn-refresh{display:flex;align-items:center;gap:.5rem;padding:.5rem 1rem;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:.7rem;cursor:pointer;transition:all .2s;white-space:nowrap}
+#btn-refresh:hover{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.06)}
+#btn-refresh:disabled{opacity:.4;cursor:not-allowed}
+#btn-refresh svg{transition:transform .6s}
+#btn-refresh.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Error banner */
+#error-banner{display:none;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:.75rem 1rem;margin-bottom:1.5rem;font-family:var(--mono);font-size:.72rem;color:#fca5a5;line-height:1.5}
+
+/* ── Main layout ── */
+main{padding:2rem;max-width:1600px;margin:0 auto}
+.section-title{font-family:var(--display);font-weight:700;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.5rem}
+.section-title::before{content:'';display:block;width:20px;height:2px;background:var(--accent)}
+
+/* ── KPI grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:2rem}
+.kpi-card{background:var(--surface);padding:1.4rem 1.2rem;display:flex;flex-direction:column;gap:.4rem;transition:background .2s;position:relative;overflow:hidden}
+.kpi-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .4s ease}
+.kpi-card:hover{background:var(--surface2)}
+.kpi-card:hover::after{transform:scaleX(1)}
+.kpi-label{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kpi-value{font-family:var(--display);font-size:1.9rem;font-weight:800;line-height:1;color:var(--text)}
+.kpi-value.accent{color:var(--accent)}
+.kpi-value.green{color:var(--accent2)}
+.kpi-value.blue{color:var(--accent3)}
+.kpi-value.red{color:var(--danger)}
+.kpi-value.purple{color:#a78bfa}
+.kpi-sub{font-family:var(--mono);font-size:.62rem;color:var(--muted)}
+.kpi-badge{display:inline-flex;align-items:center;padding:.2rem .45rem;border-radius:4px;font-family:var(--mono);font-size:.62rem;background:rgba(245,158,11,.1);color:var(--accent);width:fit-content}
+.kpi-badge.green{background:rgba(16,185,129,.1);color:var(--accent2)}
+.kpi-badge.blue{background:rgba(59,130,246,.1);color:var(--accent3)}
+
+/* ── Charts ── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;position:relative}
+.chart-card.wide{grid-column:span 2}
+.chart-title{font-family:var(--display);font-weight:700;font-size:.95rem;margin-bottom:.25rem}
+.chart-sub{font-family:var(--mono);font-size:.63rem;color:var(--muted);margin-bottom:1.25rem}
+.chart-wrap{position:relative;height:260px}
+.chart-wrap.tall{height:320px}
+
+/* Funnel */
+.funnel-wrap{padding:.25rem 0}
+.funnel-step{display:flex;align-items:center;gap:.75rem;margin-bottom:.65rem}
+.funnel-label{font-family:var(--mono);font-size:.63rem;color:var(--muted);width:130px;flex-shrink:0}
+.funnel-bar-wrap{flex:1;height:36px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.funnel-bar{height:100%;background:linear-gradient(90deg,var(--accent),rgba(245,158,11,.35));border-radius:4px;transition:width 1.1s cubic-bezier(.16,1,.3,1);display:flex;align-items:center;padding-left:.7rem;min-width:50px}
+.funnel-bar.green{background:linear-gradient(90deg,var(--accent2),rgba(16,185,129,.35))}
+.funnel-val{font-family:var(--display);font-weight:700;font-size:.82rem;color:#fff;white-space:nowrap}
+.funnel-pct{font-family:var(--mono);font-size:.63rem;color:var(--muted);width:46px;text-align:right;flex-shrink:0}
+
+/* Gauge */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:.5rem}
+.gauge-svg{width:180px;height:105px;overflow:visible}
+.gauge-big{font-family:var(--display);font-size:2.1rem;font-weight:800;color:var(--accent);line-height:1}
+.gauge-label-text{font-family:var(--mono);font-size:.63rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.gauge-small{font-family:var(--mono);font-size:.63rem;color:var(--muted);margin-top:.15rem}
+
+/* Table */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:2rem}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:.55rem .75rem;text-align:right;font-family:var(--mono);font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+thead th:first-child{text-align:left}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:.6rem .75rem;font-family:var(--mono);font-size:.72rem;text-align:right;white-space:nowrap;color:var(--muted)}
+tbody td:first-child{text-align:left;font-family:var(--sans);font-size:.72rem;font-weight:500;color:var(--text);max-width:240px;white-space:normal}
+.ca{color:var(--accent);font-weight:600}
+.cg{color:var(--accent2)}
+.cb{color:var(--accent3)}
+.cr{color:var(--danger)}
+.cp{color:#a78bfa}
+.cm{color:var(--muted)}
+.mini-bar{position:absolute;left:0;top:0;bottom:0;background:rgba(245,158,11,.07);border-right:2px solid rgba(245,158,11,.25);pointer-events:none}
+
+/* Loading skeleton */
+.skeleton{background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:6px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.loading{display:flex;align-items:center;justify-content:center;height:160px;color:var(--muted);font-family:var(--mono);font-size:.72rem;gap:.6rem}
+.spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+@media(max-width:900px){
+  .charts-grid{grid-template-columns:1fr}
+  .chart-card.wide{grid-column:span 1}
+  main{padding:1rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">UEES <span>·</span> CRM Analytics</div>
+  <div class="header-right">
+    <div class="update-info">
+      <div class="dot" id="status-dot"></div>
+      <span>Última actualización:&nbsp;</span>
+      <span id="last-update-text">—</span>
+    </div>
+    <button id="btn-refresh" onclick="loadAll(true)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
+      </svg>
+      Actualizar datos
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div id="error-banner"></div>
+
+  <div class="section-title">Indicadores Clave de Rendimiento</div>
+  <div id="kpi-grid" class="kpi-grid">
+    <div class="loading" style="grid-column:1/-1;height:120px"><div class="spinner"></div> Conectando con la base de datos…</div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Embudo de Conversión</div>
+      <div class="chart-sub">Flujo de leads por etapa del proceso</div>
+      <div id="funnel-wrap" class="funnel-wrap">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Avance vs Meta de Matrículas</div>
+      <div class="chart-sub">Pagados acumulados sobre objetivo total</div>
+      <div class="gauge-wrap" id="gauge-wrap">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Top Conversión por Programa</div>
+      <div class="chart-sub">% Leads → Pagados (mín. 10 leads)</div>
+      <div class="chart-wrap"><canvas id="chart-conversion"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Leads No Útiles por Motivo</div>
+      <div class="chart-sub">Distribución porcentual de descartes</div>
+      <div class="chart-wrap"><canvas id="chart-noutiles"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card wide" style="margin-bottom:2rem">
+    <div class="chart-title">Pagados vs Meta por Programa</div>
+    <div class="chart-sub">Avance de matrículas frente al objetivo</div>
+    <div class="chart-wrap tall"><canvas id="chart-avance"></canvas></div>
+  </div>
+
+  <div class="section-title">Detalle por Programa</div>
+  <div class="table-card">
+    <div class="table-wrap" id="tabla-programas">
+      <div class="loading"><div class="spinner"></div> Cargando…</div>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:2rem">Leads No Útiles · Detalle</div>
+  <div class="table-card">
+    <div class="table-wrap" id="tabla-noutiles">
+      <div class="loading"><div class="spinner"></div> Cargando…</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const ACCENT='#f59e0b', GREEN='#10b981', BLUE='#3b82f6';
+Chart.defaults.color='#64748b';
+Chart.defaults.font.family="'DM Mono',monospace";
+Chart.defaults.font.size=11;
+
+let charts = {};
+
+function fmt(n){ return (n??0).toLocaleString('es-AR'); }
+function pct(n){ return (n??0).toFixed(1)+'%'; }
+
+function destroyCharts(){
+  Object.values(charts).forEach(c => c?.destroy());
+  charts = {};
+}
+
+// ── Error banner ─────────────────────────────────────────────────────────────
+function showError(msg){
+  const b = document.getElementById('error-banner');
+  b.style.display = 'block';
+  b.innerHTML = `
+    ⚠️ <strong>Error al conectar con la base de datos</strong><br>
+    ${msg}<br><br>
+    <strong>Solución:</strong> Verificá que <code>DB_HOST</code> en el archivo <code>.env</code> sea el hostname 
+    real de Hostinger (no el usuario). Buscalo en: 
+    <em>Hostinger Panel → Bases de datos → PostgreSQL → "Host del servidor"</em>
+  `;
+}
+function hideError(){
+  document.getElementById('error-banner').style.display='none';
+}
+
+// ── Render KPIs ───────────────────────────────────────────────────────────────
+function renderKPIs(d){
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-value">${fmt(d.total_leads)}</div>
+      <div class="kpi-sub">Todos los contactos captados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">En Gestión</div>
+      <div class="kpi-value accent">${fmt(d.en_gestion)}</div>
+      <div class="kpi-badge">${pct(d.gestion_pct)} del total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Op. de Venta</div>
+      <div class="kpi-value blue">${fmt(d.op_venta)}</div>
+      <div class="kpi-badge blue">${pct(d.op_venta_pct)} de en gestión</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Proceso Pago</div>
+      <div class="kpi-value purple">${fmt(d.proc_pago)}</div>
+      <div class="kpi-sub">${pct(d.proc_pago_pct)} de op. venta</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pagados</div>
+      <div class="kpi-value green">${fmt(d.pagados)}</div>
+      <div class="kpi-badge green">de ${fmt(d.meta_total)} meta</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avance Meta</div>
+      <div class="kpi-value ${d.avance>=100?'green':'accent'}">${d.avance}%</div>
+      <div class="kpi-sub">${fmt(d.pagados)} / ${fmt(d.meta_total)} pagados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Conversión</div>
+      <div class="kpi-value accent">${d.conversion}%</div>
+      <div class="kpi-sub">Leads → Pagados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Leads No Útiles</div>
+      <div class="kpi-value red">${fmt(d.no_util)}</div>
+      <div class="kpi-sub">${d.total_leads ? pct(d.no_util/d.total_leads*100) : '—'} del total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Solicitados</div>
+      <div class="kpi-value">${fmt(d.solicitados)}</div>
+      <div class="kpi-sub">${fmt(d.admitidos)} admitidos</div>
+    </div>
+  `;
+}
+
+// ── Render Funnel ─────────────────────────────────────────────────────────────
+function renderFunnel(data){
+  const wrap = document.getElementById('funnel-wrap');
+  wrap.innerHTML = data.map((s,i) => `
+    <div class="funnel-step">
+      <div class="funnel-label">${s.etapa}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar ${i===4?'green':''}" style="width:0%" data-w="${s.pct}%">
+          <span class="funnel-val">${fmt(s.valor)}</span>
+        </div>
+      </div>
+      <div class="funnel-pct">${pct(s.pct)}</div>
+    </div>
+  `).join('');
+  requestAnimationFrame(() => {
+    wrap.querySelectorAll('.funnel-bar').forEach(b => b.style.width = b.dataset.w);
+  });
+}
+
+// ── Render Gauge ──────────────────────────────────────────────────────────────
+function renderGauge(kpis){
+  const avance = Math.min(kpis.avance, 100);
+  const circumference = 251;
+  const offset = circumference - (circumference * avance / 100);
+  const color = kpis.avance >= 100 ? GREEN : ACCENT;
+  document.getElementById('gauge-wrap').innerHTML = `
+    <svg class="gauge-svg" viewBox="0 0 200 110">
+      <path d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="#1e2d3d" stroke-width="14" stroke-linecap="round"/>
+      <path id="gauge-arc" d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="${circumference}" stroke-dashoffset="${circumference}"
+            style="transition:stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1)"/>
+    </svg>
+    <div class="gauge-big">${kpis.avance}%</div>
+    <div class="gauge-label-text">Cumplimiento de Meta</div>
+    <div class="gauge-small">${fmt(kpis.pagados)} / ${fmt(kpis.meta_total)} pagados</div>
+  `;
+  setTimeout(() => {
+    const arc = document.getElementById('gauge-arc');
+    if(arc) arc.style.strokeDashoffset = offset;
+  }, 80);
+}
+
+// ── Render Charts ─────────────────────────────────────────────────────────────
+function renderConversion(data){
+  charts.conversion?.destroy();
+  const labels = data.map(d => d.programa.length>28 ? d.programa.slice(0,28)+'…' : d.programa);
+  charts.conversion = new Chart(document.getElementById('chart-conversion'), {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        label:'% Conversión',
+        data: data.map(d=>d.conversion),
+        backgroundColor: data.map((_,i)=>`rgba(245,158,11,${0.9-i*0.08})`),
+        borderRadius:4, borderSkipped:false,
+      }]
+    },
+    options:{
+      indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{
+        label: ctx => ` ${ctx.raw}%  (${fmt(data[ctx.dataIndex].pagados)} pagados / ${fmt(data[ctx.dataIndex].leads)} leads)`
+      }}},
+      scales:{
+        x:{grid:{color:'#1e2d3d'}, ticks:{callback:v=>v+'%'}},
+        y:{grid:{display:false}}
+      }
+    }
+  });
+}
+
+function renderNoUtiles(data){
+  charts.noutiles?.destroy();
+  const palette=[ACCENT,'#f97316','#ef4444','#a78bfa',BLUE,GREEN,'#06b6d4',
+                 '#84cc16','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6'];
+  charts.noutiles = new Chart(document.getElementById('chart-noutiles'), {
+    type:'doughnut',
+    data:{
+      labels: data.rows.map(r=>r.subcategoria),
+      datasets:[{
+        data: data.rows.map(r=>r.leads_no_utiles),
+        backgroundColor: palette,
+        borderColor:'#0e1318', borderWidth:2, hoverOffset:8,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'64%',
+      plugins:{
+        legend:{position:'right', labels:{boxWidth:9, padding:10, font:{size:10}}},
+        tooltip:{callbacks:{label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)} (${data.rows[ctx.dataIndex].pct}%)`}}
+      }
+    }
+  });
+}
+
+function renderAvanceMeta(data){
+  charts.avance?.destroy();
+  const labels = data.map(d=>d.programa.length>28?d.programa.slice(0,28)+'…':d.programa);
+  charts.avance = new Chart(document.getElementById('chart-avance'), {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Meta', data:data.map(d=>d.meta), backgroundColor:'rgba(30,45,61,.85)', borderRadius:4, borderSkipped:false},
+        {label:'Pagados', data:data.map(d=>d.pagados),
+         backgroundColor:data.map(d=>d.avance>=100?'rgba(16,185,129,.85)':'rgba(245,158,11,.85)'),
+         borderRadius:4, borderSkipped:false},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'top', align:'end'},
+        tooltip:{callbacks:{afterBody: items => [`Avance: ${data[items[0].dataIndex].avance}%`]}}
+      },
+      scales:{x:{grid:{display:false}}, y:{grid:{color:'#1e2d3d'}}}
+    }
+  });
+}
+
+// ── Render Tabla Programas ────────────────────────────────────────────────────
+function renderTablaPrograms(rows){
+  const maxL = Math.max(...rows.map(r=>r.leads||0));
+  document.getElementById('tabla-programas').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Programa</th><th>Leads</th><th>En Gestión</th><th>No Útil</th>
+        <th>Op. Venta</th><th>Proc. Pago</th><th>Solicitados</th>
+        <th>Admitidos</th><th>Pagados</th><th>Meta</th><th>Avance %</th><th>Conversión %</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => {
+          const w = Math.round((r.leads||0)/maxL*100);
+          return `<tr>
+            <td style="position:relative"><div class="mini-bar" style="width:${w}%"></div><span style="position:relative">${r.programa}</span></td>
+            <td>${fmt(r.leads)}</td>
+            <td class="ca">${fmt(r.en_gestion)}</td>
+            <td class="cr">${fmt(r.no_util)}</td>
+            <td class="cb">${fmt(r.op_venta)}</td>
+            <td class="cp">${fmt(r.proc_pago)}</td>
+            <td class="cm">${fmt(r.solicitados)}</td>
+            <td class="cm">${fmt(r.admitidos)}</td>
+            <td class="cg">${fmt(r.pagados)}</td>
+            <td class="cm">${fmt(r.meta)}</td>
+            <td class="${(r.avance||0)>=100?'cg':'ca'}">${(r.avance||0).toFixed(1)}%</td>
+            <td class="cm">${(r.conversion||0).toFixed(2)}%</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── Render Tabla No Útiles ────────────────────────────────────────────────────
+function renderTablaNoutiles({rows, total}){
+  document.getElementById('tabla-noutiles').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Subcategoría</th><th>Leads No Útiles</th><th>% del Total</th><th>Proporción</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r=>`
+          <tr>
+            <td>${r.subcategoria}</td>
+            <td class="ca">${fmt(r.leads_no_utiles)}</td>
+            <td class="cm">${r.pct}%</td>
+            <td style="position:relative;min-width:140px">
+              <div class="mini-bar" style="width:${r.pct}%"></div>&nbsp;
+            </td>
+          </tr>
+        `).join('')}
+        <tr style="border-top:1px solid var(--border)">
+          <td><strong>Total</strong></td>
+          <td class="ca"><strong>${fmt(total)}</strong></td>
+          <td class="cm">100%</td><td></td>
+        </tr>
+      </tbody>
+    </table>`;
+}
+
+// ── Render todo ───────────────────────────────────────────────────────────────
+function renderAll(data){
+  destroyCharts();
+  renderKPIs(data.kpis);
+  renderFunnel(data.funnel);
+  renderGauge(data.kpis);
+  renderConversion(data.top_conv);
+  renderNoUtiles(data.no_utiles);
+  renderAvanceMeta(data.avance_meta);
+  renderTablaPrograms(data.programas);
+  renderTablaNoutiles(data.no_utiles);
+
+  // Timestamp
+  document.getElementById('last-update-text').textContent = data.last_update;
+  document.getElementById('status-dot').style.background = '#10b981';
+}
+
+// ── Carga principal (1 sola llamada a /api/all) ───────────────────────────────
+async function loadAll(isRefresh = false){
+  const btn = document.getElementById('btn-refresh');
+  btn.disabled = true;
+  btn.classList.add('spinning');
+  hideError();
+
+  try {
+    let data;
+    if(isRefresh){
+      // POST /api/refresh → reconstruye el cache en el servidor
+      const r = await fetch('/api/refresh', {method:'POST'});
+      if(!r.ok){ const t = await r.text(); throw new Error(t); }
+      // Luego traemos los datos frescos
+      const r2 = await fetch('/api/all');
+      if(!r2.ok){ const t = await r2.text(); throw new Error(t); }
+      data = await r2.json();
+    } else {
+      const r = await fetch('/api/all');
+      if(!r.ok){ const t = await r.text(); throw new Error(t); }
+      data = await r.json();
+    }
+
+    renderAll(data);
+  } catch(err){
+    showError(err.message || String(err));
+    document.getElementById('last-update-text').textContent = 'Error al conectar';
+    document.getElementById('status-dot').style.background = '#ef4444';
+    console.error('Error:', err);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('spinning');
+  }
+}
+
+// Carga inicial al abrir la página
+loadAll(false);
+</script>
+</body>
+</html>

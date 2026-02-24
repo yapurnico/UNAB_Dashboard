@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UEES · Dashboard Académico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    /* ── Reset & Base (Light Theme) ─────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface2: #f1f5f9;
+      --border: #e2e8f0;
+      --accent: #d97706;
+      /* amber */
+      --accent2: #059669;
+      /* emerald */
+      --accent3: #2563eb;
+      /* blue */
+      --danger: #dc2626;
+      /* red */
+      --purple: #8b5cf6;
+      --text: #0f172a;
+      --muted: #64748b;
+
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+      --display: 'Syne', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animations ───────────────────────────── */
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animated {
+      animation: slideInUp 0.4s ease-out forwards;
+      opacity: 0;
+    }
+
+    /* ── Noise overlay (subtle for light) ─────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.6;
+    }
+
+    /* ── Header ───────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .logo-img {
+      height: 38px;
+      object-fit: contain;
+    }
+
+    .logo {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo span {
+      color: var(--accent);
+      font-weight: 400;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .glass-select {
+      padding: 0.5rem 2rem 0.5rem 1rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.7rem center;
+      background-size: 1em;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .glass-select:focus,
+    .glass-select:hover {
+      border-color: var(--muted);
+    }
+
+    .btn-update {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .btn-update:hover:not(:disabled) {
+      background: var(--surface2);
+    }
+
+    .btn-update:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .header-meta {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: right;
+      line-height: 1.4;
+      min-width: 140px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent2);
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
+
+    /* ── Layout & Pagination ──────────────────── */
+    main {
+      padding: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* ── Section titles ───────────────────────── */
+    .section-title {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-title::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    /* ── KPI Cards ────────────────────────────── */
+    .kpi-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+      transform: skewX(-20deg);
+      transition: all 0.7s ease;
+      pointer-events: none;
+    }
+
+    .kpi-card:hover::after {
+      left: 200%;
+    }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .kpi-value {
+      font-family: var(--display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-value.accent {
+      color: var(--accent);
+    }
+
+    .kpi-value.green {
+      color: var(--accent2);
+    }
+
+    .kpi-value.blue {
+      color: var(--accent3);
+    }
+
+    .kpi-value.purple {
+      color: var(--purple);
+    }
+
+    .kpi-sub {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .kpi-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 500;
+      background: rgba(217, 119, 6, 0.1);
+      color: var(--accent);
+      width: fit-content;
+      margin-top: 0.2rem;
+    }
+
+    /* ── Charts grid ──────────────────────────── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+      position: relative;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .chart-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .chart-card.wide {
+      grid-column: span 2;
+    }
+
+    .chart-header-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.3rem;
+    }
+
+    .chart-title {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .chart-sub {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+    }
+
+    .chart-wrap.tall {
+      height: 350px;
+    }
+
+    /* ── Funnel ───────────────────────────────── */
+    .funnel-wrap {
+      padding: 0.5rem 0;
+    }
+
+    .funnel-step {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .funnel-bar-wrap {
+      flex: 1;
+      height: 36px;
+      background: var(--surface2);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .funnel-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), rgba(217, 119, 6, 0.5));
+      border-radius: 6px;
+      transition: width 1s cubic-bezier(.16, 1, .3, 1);
+      display: flex;
+      align-items: center;
+      padding-left: 0.75rem;
+      min-width: 60px;
+    }
+
+    .funnel-bar.green {
+      background: linear-gradient(90deg, var(--accent2), rgba(5, 150, 105, 0.5));
+    }
+
+    .funnel-label {
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.75rem;
+      color: var(--text);
+      width: 130px;
+      flex-shrink: 0;
+    }
+
+    .funnel-val {
+      font-family: var(--mono);
+      font-weight: 500;
+      font-size: 0.8rem;
+      color: #fff;
+    }
+
+    .funnel-pct {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      width: 50px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    /* ── Tables ───────────────────────────────── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+      margin-bottom: 2rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: var(--surface2);
+      padding: 0.75rem 0.8rem;
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* Default numbers right-aligned, text left-aligned */
+    th,
+    td {
+      text-align: right;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface2);
+    }
+
+    tbody td {
+      padding: 0.7rem 0.8rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    tbody td:first-child {
+      font-family: var(--sans);
+      font-weight: 500;
+      max-width: 280px;
+      white-space: normal;
+    }
+
+    .cell-accent {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .cell-green {
+      color: var(--accent2);
+      font-weight: 600;
+    }
+
+    .cell-blue {
+      color: var(--accent3);
+      font-weight: 600;
+    }
+
+    .cell-muted {
+      color: var(--muted);
+    }
+
+    /* Progress bar inside cell */
+    .bar-cell {
+      position: relative;
+    }
+
+    .mini-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: rgba(59, 130, 246, 0.08);
+      /* light blue */
+      border-right: 2px solid var(--accent3);
+      pointer-events: none;
+    }
+
+    /* ── Loading spinner ──────────────────────── */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      gap: 0.75rem;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .btn-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--muted);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* ── Gauge ────────────────────────────────── */
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 1rem 0;
+    }
+
+    .gauge-svg {
+      width: 220px;
+      height: 120px;
+      overflow: visible;
+    }
+
+    .gauge-card:hover .gauge-arc {
+      animation: fillGauge 1s ease-out forwards;
+    }
+
+    @keyframes fillGauge {
+      0% {
+        stroke-dashoffset: 251;
+      }
+
+      100% {
+        stroke-dashoffset: var(--target-offset);
+      }
+    }
+
+    .gauge-value {
+      font-family: var(--display);
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .gauge-label {
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.2rem;
+    }
+
+    /* ── Scrollbar ────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* ── Funnel Hover Animations ────────────────────── */
+    .funnel-card:hover .funnel-bar {
+      animation: fillBar 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes fillBar {
+      0% {
+        width: 0%;
+      }
+
+      100% {
+        width: var(--target-width);
+      }
+    }
+
+    /* ── Medias ─────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-card.wide {
+        grid-column: span 1;
+      }
+
+      header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+
+      .header-left {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .header-controls {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+    }
+
+    /* ── AI Chat UI ───────────────────────────────── */
+    .ai-fab {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 60px;
+      height: 60px;
+      background: linear-gradient(135deg, var(--purple), #6366f1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+      cursor: pointer;
+      z-index: 1000;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s;
+    }
+
+    .ai-fab:hover {
+      transform: scale(1.1) translateY(-4px);
+      box-shadow: 0 8px 24px rgba(139, 92, 246, 0.6);
+    }
+
+    .ai-drawer {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 400px;
+      height: 100vh;
+      background: var(--surface);
+      box-shadow: -4px 0 24px rgba(0, 0, 0, 0.1);
+      z-index: 1001;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 500px) {
+      .ai-drawer {
+        width: 100vw;
+        right: -100vw;
+      }
+    }
+
+    .ai-drawer.open {
+      right: 0;
+    }
+
+    .ai-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      backdrop-filter: blur(2px);
+    }
+
+    .ai-drawer.open~.ai-drawer-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .ai-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to right, var(--surface), var(--surface2));
+    }
+
+    .ai-title {
+      font-family: var(--display);
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ai-close {
+      cursor: pointer;
+      color: var(--muted);
+      background: none;
+      border: none;
+      padding: 0.5rem;
+      transition: color 0.2s, transform 0.2s;
+    }
+
+    .ai-close:hover {
+      color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .ai-body {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .ai-msg {
+      max-width: 85%;
+      padding: 1rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      font-family: var(--sans);
+    }
+
+    .ai-msg.user {
+      background: var(--surface2);
+      align-self: flex-end;
+      color: var(--text);
+      border-bottom-right-radius: 4px;
+    }
+
+    .ai-msg.bot {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(99, 102, 241, 0.05));
+      border: 1px solid rgba(139, 92, 246, 0.15);
+      align-self: flex-start;
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .ai-msg .loading-dots {
+      display: flex;
+      gap: 4px;
+      padding: 0.5rem 0;
+    }
+
+    .ai-msg .dot {
+      width: 6px;
+      height: 6px;
+      background: var(--purple);
+      border-radius: 50%;
+      opacity: 0.2;
+      animation: blink 1.4s infinite both;
+    }
+
+    .ai-msg .dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .ai-msg .dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes blink {
+
+      0%,
+      80%,
+      100% {
+        opacity: 0.2;
+      }
+
+      40% {
+        opacity: 1;
+      }
+    }
+
+    .ai-footer {
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
+      background: var(--surface);
+    }
+
+    .ai-input {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      height: 45px;
+    }
+
+    .ai-input:focus {
+      border-color: var(--purple);
+    }
+
+    .ai-send {
+      background: var(--purple);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      width: 45px;
+      height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .ai-send:hover {
+      background: #7c3aed;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-left">
+      <img src="/static/img/logo.png" alt="NODS Logo" class="logo-img">
+      <div class="logo">UEES-NODS Analytics</div>
+    </div>
+    <div class="header-controls">
+      <select id="paginator" onchange="changePage(this.value)" class="glass-select">
+        <option value="page-1">1. Resumen de Gráficos</option>
+        <option value="page-2">2. Detalle por Programa</option>
+        <option value="page-3">3. Comparativa Interanual</option>
+        <option value="page-4">4. Leads No Útiles</option>
+      </select>
+
+      <button id="btn-refresh" onclick="refreshData()" class="btn-update">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2" />
+        </svg>
+        Actualizar Datos
+      </button>
+
+      <div class="header-meta">
+        <div><span class="status-dot"></span>En vivo</div>
+        <div id="last-update" style="font-weight:500;color:var(--text)">Cargando...</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ── KPIs Globales (Always visible) ─────────────────────────────────── -->
+    <div id="kpi-grid" class="kpi-grid">
+      <div class="loading" style="grid-column:1/-1; height:100px">
+        <div class="spinner"></div> Cargando KPIs…
+      </div>
+    </div>
+
+    <!-- ── PÁGINA 1: Gráficos ─────────────────────────────────────────────── -->
+    <div id="page-1" class="page active">
+
+      <div class="charts-grid animated" style="animation-delay: 0.1s">
+        <!-- Funnel -->
+        <div class="chart-card funnel-card animated" style="animation-delay: 0.1s; grid-row: span 2;">
+          <div class="chart-header-flex">
+            <div>
+              <div class="chart-title">Embudo de Conversión</div>
+              <div class="chart-sub">Flujo de leads por etapa del proceso</div>
+            </div>
+          </div>
+          <div id="funnel-wrap" class="funnel-wrap">
+            <div class="loading">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Gauge Chart Avance vs Meta -->
+        <div class="chart-card gauge-card animated" style="animation-delay: 0.2s">
+          <div class="chart-header-flex">
+            <div>
+              <div class="chart-title" style="display:flex;align-items:center;gap:0.4rem;">
+                Avance vs Meta Global
+              </div>
+              <div class="chart-sub">Progreso total hacia la meta de inscritos</div>
+            </div>
+          </div>
+          <div class="gauge-container">
+            <svg class="gauge-svg" id="gauge-svg" viewBox="0 0 200 110">
+              <path class="gauge-bg" d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="#e2e8f0" stroke-width="16"
+                stroke-linecap="round" />
+              <path id="gauge-arc" class="gauge-arc" d="M20,100 A80,80 0 0,1 180,100" fill="none" stroke="#d97706"
+                stroke-width="16" stroke-linecap="round" stroke-dashoffset="251.2" stroke-dasharray="251.2" />
+            </svg>
+            <div class="gauge-info">
+              <div id="gauge-val" class="gauge-value">0%</div>
+              <div id="gauge-sub" class="gauge-sub">0 / 0 leads</div>
+            </div>
+          </div>
+        </div>
+        <!-- Top Conversion -->
+        <div class="chart-card funnel-card animated" style="animation-delay: 0.2s; grid-row: span 2;">
+          <div class="chart-header-flex">
+            <div>
+              <div class="chart-title">Top Conversión por Programa</div>
+              <div class="chart-sub">% Leads → Pagados (min. 10 leads)</div>
+            </div>
+          </div>
+          <div id="top-conversion-wrap" class="funnel-wrap"
+            style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:0.5rem; min-height:220px;">
+            <div class="loading">
+              <div class="spinner"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Avance vs Meta (Line filterable) -->
+        <div class="chart-card animated" style="animation-delay: 0.3s">
+          <div class="chart-header-flex">
+            <div>
+              <div class="chart-title" style="font-family:var(--sans); font-size:1.2rem; color:#0f172a;">Avance vs Meta
+                por Programa
+              </div>
+              <div class="chart-sub" style="font-family:var(--mono)">Progreso hacia la Meta (Gráfico de Barras)</div>
+            </div>
+
+            <div style="display:flex; gap:0.5rem;">
+              <select id="prog-area" onchange="renderAvanceMeta()" class="form-select"
+                style="max-width:200px; padding:0.4rem; border-radius:6px; border:1px solid var(--border); font-family:var(--sans); font-size:0.8rem;">
+                <option value="all">Todas las Áreas</option>
+                <option value="ECONOMÍA Y NEGOCIOS">Economía y Negocios</option>
+                <option value="CIENCIAS SOCIALES, HUMANIDADES Y ARTES">Cs. Sociales, Hum. y Artes</option>
+                <option value="CIENCIAS JURÍDICAS Y POLÍTICAS">Ciencias Jurídicas y Pol.</option>
+                <option value="UNAB TEC">UNAB TEC</option>
+                <option value="INGENIRIA">Ingeniería</option>
+                <option value="CIENCIAS DE LA SALUD">Ciencias de la Salud</option>
+                <option value="UNABTEC">UNABTEC (Posgrado)</option>
+              </select>
+              <select id="prog-nivel" onchange="renderAvanceMeta()" class="form-select"
+                style="max-width:160px; padding:0.4rem; border-radius:6px; border:1px solid var(--border); font-family:var(--sans); font-size:0.8rem;">
+                <option value="all">Grado + Posgrado</option>
+                <option value="grado">Solo Grado</option>
+                <option value="posgrado">Solo Posgrado</option>
+              </select>
+            </div>
+
+          </div>
+          <div class="chart-wrap tall"><canvas id="chart-avance-bar"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PÁGINA 2: Detalle por Programa ─────────────────────────────────── -->
+    <div id="page-2" class="page">
+      <div class="section-title">Detalle por Programa</div>
+      <div class="table-card">
+        <div class="table-wrap">
+          <div id="tabla-programas">
+            <div class="loading">
+              <div class="spinner"></div> Cargando tabla…
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PÁGINA 3: Comparativa Interanual ───────────────────────────────── -->
+    <div id="page-3" class="page">
+      <div class="section-title">Comparativa vs Año Anterior (AA)</div>
+      <div class="table-card">
+        <div class="table-wrap">
+          <div id="tabla-comparativa">
+            <div class="loading">
+              <div class="spinner"></div> Cargando datos…
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PÁGINA 4: Leads No Útiles ──────────────────────────────────────── -->
+    <div id="page-4" class="page">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-title">Distribución No Útiles</div>
+          <div class="chart-sub">Descarte por subcategoría</div>
+          <div class="chart-wrap"><canvas id="chart-noutiles"></canvas></div>
+        </div>
+        <div class="table-card" style="margin-bottom:0">
+          <div class="table-wrap" style="height: 100%;">
+            <div id="tabla-noutiles" style="height: 100%; display: flex; flex-direction: column;">
+              <div class="loading">
+                <div class="spinner"></div> Cargando…
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI Chat Elements -->
+    <div class="ai-fab" onclick="toggleAI()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        <path d="M9 10h.01" />
+        <path d="M15 10h.01" />
+        <path d="M12 10h.01" />
+      </svg>
+    </div>
+    <div class="ai-drawer" id="ai-drawer">
+      <div class="ai-header">
+        <div class="ai-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a10 10 0 1 0 10 10H12V2z" />
+            <path d="M12 12 2.1 7.1" />
+            <path d="M12 12l9.9 4.9" />
+          </svg>
+          NODS AI Insights
+        </div>
+        <button class="ai-close" onclick="toggleAI()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="ai-body" id="ai-messages">
+        <div class="ai-msg bot">¡Hola! Soy tu Consultor Analítico. Actualmente estás viendo: "<strong
+            id="ai-context-label">1. Resumen de Gráficos</strong>".<br><br>¿Qué tipo de insights te gustaría obtener de
+          estas métricas?</div>
+      </div>
+      <div class="ai-footer">
+        <textarea class="ai-input" id="ai-input"
+          placeholder="Pregunta algo al asistente... (Ej: ¿Hay algún cuello de botella?)"
+          onkeypress="if(event.key === 'Enter' && !event.shiftKey) {event.preventDefault(); sendAIMessage(); }"></textarea>
+        <button class="ai-send" onclick="sendAIMessage()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" x2="11" y1="2" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="ai-drawer-overlay" id="ai-overlay" onclick="toggleAI()"></div>
+
+  </main>
+
+  <script>
+    const BASE = '';  // same origin
+
+    // Light theme chart config
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.font.family = "'DM Mono', monospace";
+    Chart.defaults.font.size = 11;
+    Chart.defaults.borderColor = '#e2e8f0';
+
+    const ACCENT = '#d97706';
+    const GREEN = '#059669';
+    const BLUE = '#2563eb';
+
+    function fmt(n) { return (n ?? 0).toLocaleString('es-AR'); }
+    function pct(n) { return (n ?? 0).toFixed(1) + '%'; }
+
+    // ── Interacción UI ──────────────────────────────────────
+    function changePage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      const ctxLabel = document.getElementById('ai-context-label');
+      if (ctxLabel) {
+        const select = document.getElementById('paginator');
+        ctxLabel.textContent = select.options[select.selectedIndex].text;
+      }
+    }
+
+    // ── AI Chat Logic ───────────────────────────────────────
+    function toggleAI() {
+      document.getElementById('ai-drawer').classList.toggle('open');
+    }
+
+    function getPageContext() {
+      const select = document.getElementById('paginator');
+      return select.options[select.selectedIndex].text;
+    }
+
+    async function sendAIMessage() {
+      const input = document.getElementById('ai-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const container = document.getElementById('ai-messages');
+      container.innerHTML += `<div class="ai-msg user">${text.replace(/</g, "&lt;")}</div>`;
+      input.value = '';
+
+      const loadingId = 'loading-' + Date.now();
+      container.innerHTML += `<div class="ai-msg bot" id="${loadingId}"><div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+      container.scrollTop = container.scrollHeight;
+
+      try {
+        const res = await fetch(BASE + '/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, context: getPageContext() })
+        });
+        const data = await res.json();
+
+        let formattedReply = data.reply.replace(/\\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        document.getElementById(loadingId).outerHTML = `<div class="ai-msg bot">${formattedReply}</div>`;
+      } catch (e) {
+        document.getElementById(loadingId).outerHTML = `<div class="ai-msg bot" style="color:var(--danger)">Hubo un error al conectar con la IA.</div>`;
+      }
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // ── Data Loading ────────────────────────────────────────
+
+    async function fetchData(url, options = {}) {
+      const r = await fetch(BASE + url, options);
+      if (!r.ok) throw new Error(r.statusText);
+      return r.json();
+    }
+
+    async function loadAllData() {
+      try {
+        const dataAll = await fetchData('/api/all');
+        document.getElementById('last-update').textContent = dataAll.last_update;
+
+        renderKPIs(dataAll.kpis);
+        renderFunnel(dataAll.funnel);
+        renderTopConversion(dataAll.top_conv);
+        renderNoUtiles(dataAll.no_utiles);
+        renderTabla(dataAll.programas);
+        renderComparativa(dataAll.programas);
+
+        // Store data globally to allow filtering later
+        window._programasData = dataAll.programas || [];
+
+        renderAvanceMeta(); // Initial render for dynamic chart
+
+      } catch (err) {
+        console.error('Error cargando datos:', err);
+      }
+    }
+
+    async function refreshData() {
+      const btn = document.getElementById('btn-refresh');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = '<span class="btn-spinner"></span> Actualizando...';
+      btn.disabled = true;
+      try {
+        const res = await fetchData('/api/refresh', { method: 'POST' });
+        if (res.ok) {
+          await loadAllData();
+        }
+      } catch (e) {
+        alert('Error al actualizar los datos desde el servidor.');
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+    }
+
+    // ── Render functions ────────────────────────────────────
+
+    function renderKPIs(d) {
+      document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card animated">
+      <div class="kpi-label">Total Leads</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value" style="color:#0f172a">${fmt(d.total_leads)}</div>
+      </div>
+      <div class="kpi-sub">Todos los contactos</div>
+    </div>
+    <div class="kpi-card animated" style="animation-delay: 0.05s">
+      <div class="kpi-label">En Gestión</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value accent">${fmt(d.en_gestion)}</div>
+      </div>
+      <div class="kpi-badge">${pct(d.gestion_pct)} del total</div>
+    </div>
+    <div class="kpi-card animated" style="animation-delay: 0.1s">
+      <div class="kpi-label">Op. de Venta</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value blue">${fmt(d.op_venta)}</div>
+      </div>
+      <div class="kpi-badge" style="background:rgba(37,99,235,0.1);color:var(--accent3)">${pct(d.op_venta_pct)} de en gestión</div>
+    </div>
+    <div class="kpi-card animated" style="animation-delay: 0.15s">
+      <div class="kpi-label">Proceso Pago</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value purple">${fmt(d.proc_pago)}</div>
+      </div>
+      <div class="kpi-sub">${pct(d.proc_pago_pct)} de op. venta</div>
+    </div>
+    <div class="kpi-card animated" style="animation-delay: 0.2s">
+      <div class="kpi-label">Pagados</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value green">${fmt(d.pagados)}</div>
+      </div>
+      <div class="kpi-badge" style="background:rgba(5,150,105,0.1);color:var(--accent2)">de ${fmt(d.meta_total)} meta</div>
+    </div>
+    <div class="kpi-card animated" style="animation-delay: 0.25s">
+      <div class="kpi-label">Conversión</div>
+      <div class="kpi-value-row">
+        <div class="kpi-value accent">${d.conversion}%</div>
+      </div>
+      <div class="kpi-sub">Leads → Pagados</div>
+    </div>
+  `;
+
+      // Render Global Line Chart (replaces Gauge)
+      renderAvanceGlobal(d.pagados, d.meta_total);
+    }
+
+    function renderFunnel(data) {
+      const wrap = document.getElementById('funnel-wrap');
+      const maxVal = data[0]?.valor || 1;
+      let html = '';
+
+      data.forEach((step, i) => {
+        const w = (step.valor / maxVal * 100).toFixed(1);
+        html += `
+          <div class="funnel-row">
+            <div class="funnel-label">${step.etapa}</div>
+            <div class="funnel-track">
+              <div class="funnel-bar color-${i}" style="width: ${w}%; --target-width: ${w}%;">
+                <span class="funnel-val-inside">${fmt(step.valor)}</span>
+              </div>
+            </div>
+            <div class="funnel-pct">${step.pct.toFixed(1)}%</div>
+          </div>
+        `;
+      });
+      wrap.innerHTML = html;
+    }
+
+    // Filter utilities for charts
+    function bindHoverRestart() {
+      // Find all elements with animated classes within cards
+      document.querySelectorAll('.funnel-card, .gauge-card').forEach(card => {
+        card.addEventListener('mouseenter', function () {
+          const animatedElements = this.querySelectorAll('.funnel-bar, #gauge-arc, .gauge-value');
+          animatedElements.forEach(el => {
+            el.style.animation = 'none';
+            el.offsetHeight; /* trigger reflow */
+            el.style.animation = null;
+          });
+
+          const arc = this.querySelector('#gauge-arc');
+          if (arc) {
+            arc.style.transition = 'none';
+            arc.style.strokeDashoffset = '251.2';
+            arc.offsetHeight; /* trigger reflow */
+            arc.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1) !important';
+            arc.style.strokeDashoffset = arc.style.getPropertyValue('--target-offset') || '0';
+          }
+
+          const bars = this.querySelectorAll('.funnel-bar');
+          bars.forEach(bar => {
+            bar.style.transition = 'none';
+            bar.style.width = '0';
+            bar.offsetHeight; /* trigger reflow */
+            bar.style.transition = 'width 1s cubic-bezier(0.16, 1, 0.3, 1) !important';
+            bar.style.width = bar.style.getPropertyValue('--target-width') || bar.style.width;
+          });
+        });
+      });
+    }
+
+    let chartConv = null;
+    function renderTopConversion(data) {
+      const wrap = document.getElementById('top-conversion-wrap');
+      if (!wrap) return;
+
+      if (!data || data.length === 0) {
+        wrap.innerHTML = `<div style="text-align:center; padding:1rem; color:var(--text-muted); font-size:0.9rem;">No hay conversiones.</div>`;
+        return;
+      }
+
+      const maxVal = data[0]?.conversion || 1;
+      let html = '';
+
+      data.slice(0, 8).forEach((d, i) => {
+        const w = (d.conversion / maxVal * 100).toFixed(1);
+        const shortName = d.programa.length > 35 ? d.programa.slice(0, 35) + '…' : d.programa;
+        html += `
+          <div class="funnel-row">
+            <div class="funnel-label" style="flex: 2; font-size:0.75rem">${shortName}</div>
+            <div class="funnel-track" style="flex: 3;">
+              <div class="funnel-bar color-${i % 5}" style="width: ${w}%; --target-width: ${w}%;">
+                <span class="funnel-val-inside" style="font-size:0.75rem; letter-spacing:0">${fmt(d.pagados)} pag.</span>
+              </div>
+            </div>
+            <div class="funnel-pct" style="width:50px">${d.conversion.toFixed(1)}%</div>
+          </div>
+        `;
+      });
+      wrap.innerHTML = html;
+      bindHoverRestart();
+    }
+
+    function renderAvanceGlobal(pagados, meta) {
+      const avance = meta > 0 ? (pagados / meta * 100) : 0;
+      const arc = document.getElementById('gauge-arc');
+      if (arc) {
+        const strokeOffset = 251.2 - (251.2 * Math.min(avance, 100) / 100);
+        arc.style.setProperty('--target-offset', strokeOffset);
+        arc.style.strokeDashoffset = strokeOffset;
+        document.getElementById('gauge-val').textContent = avance.toFixed(1) + '%';
+        document.getElementById('gauge-sub').textContent = `${fmt(pagados)} / ${fmt(meta)} pagados`;
+        if (avance >= 100) arc.style.stroke = GREEN;
+      }
+    }
+
+    const PROGRAMA_NIVEL = {
+      "ESPECIALIZACIÓN TECNOLOGÍA EN FARMACOVIGILANCIA Y TECNOVIGILANCIA": "posgrado",
+      "ESPECIALIZACIÓN EN EPIDEMIOLOGIA": "posgrado",
+      "ESPECIALIZACIÓN EN COMUNICACIÓN DIGITAL Y MEDIOS INTERACTIVOS": "posgrado",
+      "ESPECIALIZACIÓN EN SEGURIDAD Y SALUD EN EL TRABAJO": "posgrado",
+      "ESPECIALIZACIÓN PRODUCCIÓN Y GESTIÓN DE PROYECTOS AUDIOVISUALES": "posgrado",
+      "ESPECIALIZACIÓN EN GESTIÓN ESTRATÉGICA DE MERCADEO": "posgrado",
+      "ESPECIALIZACIÓN EN GESTIÓN HUMANA": "posgrado",
+      "MAESTRÍAS CIENCIAS BIOMEDICAS": "posgrado",
+      "MAESTRÍA EN CIENCIA DE DATOS": "posgrado",
+      "ADMINISTRACIÓN DE EMPRESAS": "grado",
+      "LITERATURA": "grado",
+      "SEGURIDAD Y SALUD EN EL TRABAJO": "grado",
+      "CONTADURÍA PUBLICA": "grado",
+      "DERECHO": "grado",
+      "TECNOLOGÍA EN REGENCIA DE FARMACIA": "grado",
+      "TECNOLOGÍA EN SEGURIDAD Y SALUD TRABAJO": "grado",
+      "TÉCNICO PROFESIONAL EN PERITAJE AMBIENTAL": "grado",
+      "TECNOLOGÍA EN DESAROLLO DE SOFTWARE": "grado",
+      "TECNOLOGÍA EN GESTIÓN GASTRONÓMICA": "grado",
+      "MAESTRÍA EN EDUCACIÓN": "posgrado",
+      "TECNOLOGÍA EN MARKETING": "grado",
+      "NEGOCIOS INTERNACIONALES": "grado",
+      "MAESTRÍA EN GERENCIA PÚBLICA E INNOVACIÓN POLÍTICA": "posgrado",
+      "ESPECIALIZACIÓN EN DERECHO LABORAL Y SEGURIDAD SOCIAL": "posgrado",
+      "MAESTRÍA EN GERENCIA DE PROYECTOS": "posgrado",
+      "MAESTRÍA EN LITERATURA Y ESCRITURAS CREATIVAS": "posgrado",
+      "TECNOLOGÍA EN GESTIÓN DE NEGOCIOS": "grado",
+      "INGENIERÍA INDUSTRIAL": "grado",
+      "LICENCIATURA EN CIENCIAS SOCIALES": "grado"
+    };
+
+    const PROGRAMA_AREA = {
+      "ADMINISTRACIÓN DE EMPRESAS": "ECONOMÍA Y NEGOCIOS",
+      "CONTADURÍA PUBLICA": "ECONOMÍA Y NEGOCIOS",
+      "NEGOCIOS INTERNACIONALES": "ECONOMÍA Y NEGOCIOS",
+      "SEGURIDAD Y SALUD EN EL TRABAJO": "ECONOMÍA Y NEGOCIOS",
+      "LITERATURA": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES",
+      "DERECHO": "CIENCIAS JURÍDICAS Y POLÍTICAS",
+      "TECNOLOGÍA EN SEGURIDAD Y SALUD TRABAJO": "UNAB TEC",
+      "TECNOLOGÍA EN REGENCIA DE FARMACIA": "UNAB TEC",
+      "TECNOLOGÍA EN GESTIÓN DE NEGOCIOS": "UNAB TEC",
+      "TECNOLOGÍA EN GESTIÓN GASTRONÓMICA": "UNAB TEC",
+      "TECNOLOGÍA EN MARKETING": "UNAB TEC",
+      "INGENIERÍA INDUSTRIAL": "INGENIRIA",
+      "ESPECIALIZACIÓN EN GESTIÓN ESTRATÉGICA DE MERCADEO": "ECONOMÍA Y NEGOCIOS",
+      "ESPECIALIZACIÓN EN GESTIÓN HUMANA": "ECONOMÍA Y NEGOCIOS",
+      "MAESTRÍA EN LITERATURA Y ESCRITURAS CREATIVAS": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES",
+      "MAESTRÍA EN EDUCACIÓN": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES",
+      "ESPECIALIZACIÓN EN COMUNICACIÓN DIGITAL Y MEDIOS INTERACTIVOS": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES",
+      "MAESTRÍA EN GERENCIA PÚBLICA E INNOVACIÓN POLÍTICA": "CIENCIAS JURÍDICAS Y POLÍTICAS",
+      "ESPECIALIZACIÓN EN DERECHO LABORAL Y SEGURIDAD SOCIAL": "CIENCIAS JURÍDICAS Y POLÍTICAS",
+      "MAESTRÍA EN CIENCIA DE DATOS": "INGENIRIA",
+      "MAESTRÍA EN GERENCIA DE PROYECTOS": "INGENIRIA",
+      "ESPECIALIZACIÓN EN EPIDEMIOLOGIA": "CIENCIAS DE LA SALUD",
+      "ESPECIALIZACIÓN EN SEGURIDAD Y SALUD EN EL TRABAJO": "CIENCIAS DE LA SALUD",
+      "ESPECIALIZACIÓN TECNOLOGÍA EN FARMACOVIGILANCIA Y TECNOVIGILANCIA": "UNABTEC",
+      "ESPECIALIZACIÓN PRODUCCIÓN Y GESTIÓN DE PROYECTOS AUDIOVISUALES": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES",
+      "MAESTRÍAS CIENCIAS BIOMEDICAS": "CIENCIAS DE LA SALUD",
+      "TÉCNICO PROFESIONAL EN PERITAJE AMBIENTAL": "UNAB TEC",
+      "TECNOLOGÍA EN DESAROLLO DE SOFTWARE": "UNAB TEC",
+      "LICENCIATURA EN CIENCIAS SOCIALES": "CIENCIAS SOCIALES, HUMANIDADES Y ARTES"
+    };
+
+    let chartAvance = null;
+    function renderAvanceMeta() {
+      const filterNivel = document.getElementById('prog-nivel') ? document.getElementById('prog-nivel').value : 'all';
+      const filterArea = document.getElementById('prog-area') ? document.getElementById('prog-area').value : 'all';
+
+      let rawData = window._programasData || [];
+
+      rawData = rawData.filter(d => {
+        let prog = (d.programa || '').trim();
+        let passNivel = (filterNivel === 'all') || (PROGRAMA_NIVEL[prog] === filterNivel);
+        let passArea = (filterArea === 'all') || (PROGRAMA_AREA[prog] === filterArea);
+        return passNivel && passArea && d.meta > 0;
+      });
+
+      // We already sort in backend, but just in case we filter and need re-sort/top10:
+      rawData.sort((a, b) => b.meta - a.meta);
+      const data = rawData.slice(0, 10);
+
+      const labels = data.map(d => d.programa.length > 20 ? d.programa.slice(0, 20) + '…' : d.programa);
+      const ctx = document.getElementById('chart-avance-bar');
+      if (!ctx) return;
+      if (chartAvance) chartAvance.destroy();
+
+      const metas = data.map(d => d.meta);
+      const pagados = data.map(d => d.pagados);
+      const falta = data.map(d => Math.max(0, d.meta - d.pagados));
+
+      chartAvance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Pagados',
+              data: pagados,
+              backgroundColor: GREEN,
+              borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 4, bottomRight: 4 },
+              barPercentage: 0.6,
+              categoryPercentage: 0.8
+            },
+            {
+              label: 'Pendiente para Meta',
+              data: falta,
+              backgroundColor: '#e2e8f0', // slate-200
+              borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+              barPercentage: 0.6,
+              categoryPercentage: 0.8
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top', align: 'end',
+              labels: {
+                generateLabels: (chart) => {
+                  const defaultLabels = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+                  // Make the "Falta" legend label simply say "Meta" visually to clarify what background represents
+                  defaultLabels.forEach(l => {
+                    if (l.text === 'Pendiente para Meta') {
+                      l.text = 'Meta (Fondo)';
+                    }
+                  });
+                  return defaultLabels;
+                }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                title: (ctx) => data[ctx[0].dataIndex].programa,
+                label: (ctx) => {
+                  if (ctx.dataset.label === 'Pendiente para Meta') return null; // Hide from tooltip
+                  const d = data[ctx.dataIndex];
+                  const avance = d.meta > 0 ? ((d.pagados / d.meta) * 100).toFixed(1) : 0;
+                  return `Pagados: ${fmt(d.pagados)} / Meta: ${fmt(d.meta)} (${avance}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 45, minRotation: 45, font: { size: 10 } } },
+            y: { stacked: true, grid: { color: '#f1f5f9' }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    let chartNu = null;
+    function renderNoUtiles(data) {
+      const { rows, total } = data;
+      const palette = [ACCENT, '#f97316', '#ef4444', '#a78bfa', BLUE, GREEN, '#06b6d4', '#84cc16',
+        '#fcd34d', '#10b981', '#60a5fa', '#c084fc', '#f472b6', '#2dd4bf'];
+
+      const ctx = document.getElementById('chart-noutiles');
+      if (chartNu) chartNu.destroy();
+      chartNu = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: rows.map(r => r.subcategoria),
+          datasets: [{
+            data: rows.map(r => r.leads_no_utiles),
+            backgroundColor: palette,
+            borderColor: '#ffffff',
+            borderWidth: 2,
+            hoverOffset: 8,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: c => ` ${c.label}: ${fmt(c.raw)} (${rows[c.dataIndex].pct}%)` } }
+          }
+        }
+      });
+
+      // Table
+      document.getElementById('tabla-noutiles').innerHTML = `
+    <table style="height: 100%; display: flex; flex-direction: column;">
+      <thead style="display: table; width: 100%; table-layout: fixed;"><tr>
+        <th style="width: 45%;">Subcategoría</th>
+        <th style="width: 20%;">Leads</th>
+        <th style="width: 15%;">%</th>
+        <th style="width: 20%;"></th>
+      </tr></thead>
+      <tbody style="display: block; overflow-y: auto; flex: 1; width: 100%;">
+        ${rows.map(r => `
+          <tr style="display: table; width: 100%; table-layout: fixed;">
+            <td style="width: 45%;">${r.subcategoria}</td>
+            <td style="width: 20%;" class="cell-accent">${fmt(r.leads_no_utiles)}</td>
+            <td style="width: 15%;" class="cell-muted">${r.pct}%</td>
+            <td style="width: 20%; position:relative;">
+              <div class="mini-bar" style="width:${r.pct}%"></div>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+      <tfoot style="display: table; width: 100%; table-layout: fixed; border-top: 1px solid var(--border); background: var(--surface2);">
+        <tr>
+          <td style="width: 45%; font-weight: 600; font-family: var(--sans);">Total</td>
+          <td style="width: 20%;" class="cell-accent"><strong>${fmt(total)}</strong></td>
+          <td style="width: 15%;" class="cell-muted">100%</td>
+          <td style="width: 20%;"></td>
+        </tr>
+      </tfoot>
+    </table>`;
+    }
+
+    function renderTabla(rows) {
+      const maxLeads = Math.max(...rows.map(r => r.leads || 0), 1);
+      document.getElementById('tabla-programas').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Programa</th>
+        <th>Leads</th>
+        <th>En Gestión</th>
+        <th>No Útil</th>
+        <th>Op. Venta</th>
+        <th>Proc. Pago</th>
+        <th>Solicitados</th>
+        <th>Admitidos</th>
+        <th>Pagados</th>
+        <th>Meta</th>
+        <th>Avance %</th>
+        <th>Convers. %</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => {
+        const barW = Math.round((r.leads || 0) / maxLeads * 100);
+        return `<tr>
+            <td style="position:relative">
+              <div class="mini-bar" style="width:${barW}%;"></div>
+              <span style="position:relative">${r.programa}</span>
+            </td>
+            <td>${fmt(r.leads)}</td>
+            <td class="cell-accent">${fmt(r.en_gestion)}</td>
+            <td style="color:var(--danger)">${fmt(r.no_util)}</td>
+            <td class="cell-blue">${fmt(r.op_venta)}</td>
+            <td style="color:var(--purple)">${fmt(r.proc_pago)}</td>
+            <td class="cell-muted">${fmt(r.solicitados)}</td>
+            <td class="cell-muted">${fmt(r.admitidos)}</td>
+            <td class="cell-green">${fmt(r.pagados)}</td>
+            <td class="cell-muted">${fmt(r.meta)}</td>
+            <td class="${(r.avance || 0) >= 100 ? 'cell-green' : 'cell-accent'}">${(r.avance || 0).toFixed(1)}%</td>
+            <td class="cell-muted">${(r.conversion || 0).toFixed(2)}%</td>
+          </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+    }
+
+    function varPctNode(act, aa) {
+      if (!aa) return `<span class="cell-muted">—</span>`;
+      const pctObj = ((act - aa) / aa) * 100;
+      const isPos = pctObj >= 0;
+      const color = isPos ? 'var(--accent2)' : 'var(--danger)';
+      const icon = isPos ? '▲' : '▼';
+      return `<span style="color:${color};font-weight:600;font-size:0.75rem">${icon} ${pctObj.toFixed(1)}%</span>`;
+    }
+
+    function renderComparativa(rows) {
+      // Totals
+      const t_sol_aa = rows.reduce((s, r) => s + (r.solicitados_aa || 0), 0);
+      const t_sol = rows.reduce((s, r) => s + (r.solicitados || 0), 0);
+      const t_adm_aa = rows.reduce((s, r) => s + (r.admitidos_aa || 0), 0);
+      const t_adm = rows.reduce((s, r) => s + (r.admitidos || 0), 0);
+      const t_pag_aa = rows.reduce((s, r) => s + (r.pagados_aa || 0), 0);
+      const t_pag = rows.reduce((s, r) => s + (r.pagados || 0), 0);
+
+      let html = `
+    <table>
+      <thead>
+        <tr>
+          <th rowspan="2" style="border-right:1px solid var(--border)">Programa</th>
+          <th colspan="3" style="text-align:center; border-bottom:1px solid var(--border); border-right:1px solid var(--border);">Solicitados</th>
+          <th colspan="3" style="text-align:center; border-bottom:1px solid var(--border); border-right:1px solid var(--border);">Admitidos</th>
+          <th colspan="3" style="text-align:center; border-bottom:1px solid var(--border);">Pagados</th>
+        </tr>
+        <tr>
+          <th style="padding-top:0.4rem; color:var(--text)">Año Ant.</th>
+          <th style="padding-top:0.4rem; color:var(--text)">Actual</th>
+          <th style="padding-top:0.4rem; border-right:1px solid var(--border)">Var %</th>
+          <th style="padding-top:0.4rem; color:var(--text)">Año Ant.</th>
+          <th style="padding-top:0.4rem; color:var(--text)">Actual</th>
+          <th style="padding-top:0.4rem; border-right:1px solid var(--border)">Var %</th>
+          <th style="padding-top:0.4rem; color:var(--text)">Año Ant.</th>
+          <th style="padding-top:0.4rem; color:var(--text)">Actual</th>
+          <th style="padding-top:0.4rem">Var %</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td style="border-right:1px solid var(--border)">${r.programa}</td>
+            <td class="cell-muted">${fmt(r.solicitados_aa)}</td>
+            <td style="font-weight:600">${fmt(r.solicitados)}</td>
+            <td style="border-right:1px solid var(--border)">${varPctNode(r.solicitados, r.solicitados_aa)}</td>
+            
+            <td class="cell-muted">${fmt(r.admitidos_aa)}</td>
+            <td class="cell-blue">${fmt(r.admitidos)}</td>
+            <td style="border-right:1px solid var(--border)">${varPctNode(r.admitidos, r.admitidos_aa)}</td>
+            
+            <td class="cell-muted">${fmt(r.pagados_aa)}</td>
+            <td class="cell-green">${fmt(r.pagados)}</td>
+            <td>${varPctNode(r.pagados, r.pagados_aa)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+      <tfoot style="border-top:2px solid var(--border); background:var(--surface2)">
+        <tr>
+          <td style="font-family:var(--sans); font-weight:700; border-right:1px solid var(--border)">Total General</td>
+          <td class="cell-muted">${fmt(t_sol_aa)}</td>
+          <td style="font-weight:700">${fmt(t_sol)}</td>
+          <td style="border-right:1px solid var(--border)">${varPctNode(t_sol, t_sol_aa)}</td>
+          
+          <td class="cell-muted">${fmt(t_adm_aa)}</td>
+          <td class="cell-blue" style="font-weight:700">${fmt(t_adm)}</td>
+          <td style="border-right:1px solid var(--border)">${varPctNode(t_adm, t_adm_aa)}</td>
+          
+          <td class="cell-muted">${fmt(t_pag_aa)}</td>
+          <td class="cell-green" style="font-weight:700">${fmt(t_pag)}</td>
+          <td>${varPctNode(t_pag, t_pag_aa)}</td>
+        </tr>
+      </tfoot>
+    </table>
+  `;
+      document.getElementById('tabla-comparativa').innerHTML = html;
+    }
+
+    // Start
+    loadAllData();
+  </script>
+</body>
+
+</html>
